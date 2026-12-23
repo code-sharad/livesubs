@@ -1,116 +1,261 @@
-# fishsubs — live subtitles for anything playing on Linux
+# fishsubs
 
-Watches the audio Firefox (or any app) is playing, transcribes the speech with
-Fish Audio's realtime speech-to-text (`transcribe-stream-2`, language
-auto-detected), translates it to English (or `--dst`) and shows it as a
-click-through overlay at the bottom of the screen.
+Live multilingual subtitles for anything playing on Linux.
 
+fishsubs captures a PipeWire/PulseAudio output, transcribes speech with **Fish
+Audio's streaming API** or **local faster-whisper**, optionally translates the
+text, and displays it in a click-through GTK4 overlay. A terminal-only mode is
+also available.
+
+## Features
+
+- **Two speech-to-text backends**
+  - `fish`: low-latency streaming drafts and committed turns.
+  - `local`: offline faster-whisper transcription on CPU after the one-time
+    model download; no Fish API key required.
+- **Multilingual transcription**: auto-detect the spoken language with
+  `--src auto`, or pin a language such as `ja`, `fr`, `ko`, `zh`, or `es`.
+- **Flexible translation**: local Japanese→English, Google Translate, or the
+  original transcript without translation.
+- **Linux desktop overlay**: transparent, click-through GTK4 layer-shell
+  subtitles for Wayland compositors such as Hyprland.
+- **Terminal output** for debugging, scripting, and non-Wayland sessions.
+- **No media downloads or audio recordings**: audio is processed as a live
+  stream. See [Privacy](#privacy) for the cloud options.
+
+## How it works
+
+```text
+PipeWire/PulseAudio output
+        │ parec: 16 kHz, mono PCM
+        ▼
+┌───────────────────┐
+│ Speech-to-text    │  Fish Audio streaming API
+│ (--stt)           │  or local faster-whisper
+└───────────────────┘
+        │ transcript
+        ▼
+┌───────────────────┐
+│ Translation       │  local Argos, Google, auto, or none
+│ (--translator)    │
+└───────────────────┘
+        │
+        ▼
+GTK4 layer-shell overlay or terminal
 ```
-PipeWire output (Firefox) ──pw-record──► Fish Audio /v1/asr/realtime (transcribe-stream-2)
-       ──drafts / committed──► Google translate (auto → en)
-       ──► GTK4 + gtk4-layer-shell overlay (Hyprland / Wayland)
+
+Fish produces partial drafts and final turns. Local mode buffers an utterance
+until a pause (700 ms by default) and then transcribes it, so it does **not**
+produce partial drafts. Continuous speech is committed at least every 12
+seconds by default.
+
+## Requirements
+
+- Linux with PipeWire + `pipewire-pulse`, or PulseAudio
+- `parec` and `pactl` (`libpulse`; often packaged as `pulseaudio-utils`)
+- Python 3.10 or newer
+- For the overlay: GTK4, PyGObject, cairo, and `gtk4-layer-shell`
+- For local STT: enough disk space for the selected Whisper model and a CPU
+  capable of running CTranslate2
+
+On Arch Linux, the desktop dependencies can be installed with:
+
+```bash
+sudo pacman -S pipewire pipewire-pulse libpulse gtk4 python-gobject python-cairo gtk4-layer-shell
 ```
 
-Nothing is recorded to disk and the movie is never downloaded. Only audio chunks
-are streamed to Fish Audio; subtitle text is sent to the Google Translate endpoint.
+The terminal-only mode does not import GTK.
 
-## Setup
+## Installation
 
-Already prepared in this folder (`.venv` with `websockets` and `msgpack`, using the
-system PyGObject/GTK4 for the overlay).
+Clone the project and create a virtual environment with access to the system
+GTK bindings:
 
-Save your Fish Audio API key once (readable only by you):
+```bash
+git clone https://github.com/code-sharad/fish-subtitles.git
+cd fish-subtitles
+python -m venv --system-site-packages .venv
+```
+
+Install the base dependencies with either `uv`:
+
+```bash
+uv pip install --python .venv/bin/python -r requirements.txt
+```
+
+or pip:
+
+```bash
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+For local speech-to-text, also install the local dependencies:
+
+```bash
+uv pip install --python .venv/bin/python -r requirements-local.txt
+# Or: .venv/bin/python -m pip install -r requirements-local.txt
+```
+
+`requirements-local.txt` currently constrains PyAV to `<19` because
+faster-whisper 1.2.1 is incompatible with an argument removed in PyAV 19.
+
+### Optional offline Japanese→English translation
+
+Download the Argos model into the ignored `models/` directory:
+
+```bash
+.venv/bin/python scripts/install_argos_ja_en.py
+```
+
+The project code is MIT-licensed. Separately downloaded model weights and
+third-party services have their own licenses and terms.
+
+## Quick start
+
+Play audio in Firefox, a video player, or another application, then run:
+
+```bash
+./run.sh --demo                 # three sample subtitles; no key or audio needed
+./run.sh --stt local            # local multilingual STT, auto-detected language
+./run.sh --stt local --src ja   # local STT with a Japanese language hint
+./run.sh --stt local --src fr   # local STT with a French language hint
+```
+
+The first local run downloads `--local-model` from the Hugging Face Hub. The
+default is the multilingual `small` model. Later runs use the cached model.
+Models ending in `.en` are English-only; do not use one for multilingual mode.
+
+To use Fish Audio instead, save an API key with the `stt:write` scope:
 
 ```bash
 install -m 600 /dev/null ~/.config/fish-subtitles.env
 printf 'FISH_API_KEY=sk-fish-...\n' > ~/.config/fish-subtitles.env
+./run.sh --stt fish
 ```
 
-The key needs the **`stt:write`** scope (or be a Classic key) and some API credit.
-`--key-file PATH` and the `FISH_API_KEY` environment variable also work.
+`FISH_API_KEY`, `FISH_AUDIO_API_KEY`, and `--key-file PATH` are also supported.
+Fish remains the default backend for backward compatibility. Check Fish
+Audio's current pricing and key requirements before using the cloud backend.
 
-## Use
+## Common configurations
 
-Play the movie in Firefox, then in a terminal:
+### Multilingual local transcription with translated English subtitles
 
 ```bash
-cd ~/Work/fish-subtitles
-./run.sh
+./run.sh --stt local --src auto --dst en --translator auto
 ```
 
-The overlay appears at the bottom center when someone speaks and disappears after
-6 seconds of silence. It is click-through and works above fullscreen windows on
-Hyprland (GTK4 layer-shell). Press **Ctrl+C** in the terminal to stop.
+This transcribes audio locally. Transcript text is still sent to Google for
+non-Japanese translation and final-line refinement; this is **not fully
+offline**.
 
-Useful variants:
+### Offline original-language subtitles
 
 ```bash
-./run.sh --demo               # show three sample subtitles, no key / no audio needed
-./run.sh --no-overlay         # print subtitles in the terminal (debug / no GUI)
-./run.sh --src ja             # hint the spoken language (default: auto-detect)
-./run.sh --dst es             # translate into another language (default: en)
-./run.sh --font-size 16       # subtitle font size in px (default: 18)
-./run.sh --show-source        # also show the original transcript (default: English only)
-./run.sh --turn-mode auto     # semantic turn detection instead of 700 ms silence
-./run.sh --silence-ms 900     # pause that ends a phrase in vad mode (default: 700)
-./run.sh --clear-after 3      # hide subtitles sooner after silence (0 = never)
-./run.sh --sink NAME          # capture a specific output (pactl list short sinks)
-./run.sh --verbose            # log committed turns, detected language and debug events
-./run.sh --translator auto    # default: local drafts + Google final lines
-./run.sh --translator local   # offline only (bundled Argos Japanese->English)
-./run.sh --translator google  # Google only
-./run.sh --translator none    # original transcript only, no translation
+./run.sh --stt local --src auto --translator none --show-source
 ```
 
-The spoken language is detected automatically (no `language_hints` are sent to
-Fish Audio). Fish's per-line `language_code` is unreliable on short lines (it
-labels `秋田県。` as Chinese), so translation always asks the translator to detect
-the language from the text; use `--src ja` to lock it if you prefer.
+After the Whisper model download, this keeps both audio and transcript text on
+your machine. It displays the original transcript without translating it.
 
-**Translation (default `--translator auto`)**
+### Fully offline Japanese→English subtitles
 
-- Japanese drafts are translated locally with an Argos Japanese→English
-  CTranslate2 model (`models/ja_en/`, ~128 MB). It runs on CPU in ~20 ms per
-  line, so English follows the Japanese drafts almost live and never hits a
-  rate limit.
-- The final (committed) line of each turn is translated again by Google
-  Translate for better quality. Google's free hosts are rotated
-  (`clients5.google.com`, `translate.googleapis.com`, `translate.google.com`)
-  and each host backs off for 60 s on HTTP 429. If all hosts are unavailable,
-  the local translation is kept.
-- Non-Japanese audio (auto-detected from the transcript) uses Google.
-- `--translator local` stays fully offline for Japanese→English.
+First install the optional Argos model, then run:
 
-**Turn detection** is `vad` by default: a phrase commits after ~700 ms of
-silence, so final lines arrive promptly. `--turn-mode auto --silence-ms 900`
-switches to Fish's semantic turn detection or a different pause length.
-`--silence-ms 900` alone changes the pause in vad mode.
+```bash
+./run.sh --stt local --src ja --dst en --translator local
+```
 
-Audio is captured from the **default output** (everything playing there). Keep
-other audio quiet while watching; or pick a different sink with `--sink`.
+Offline translation currently supports Japanese→English only. Local
+**transcription** is multilingual; local **translation** is a separate,
+currently narrower feature.
 
-## Requirements (Arch)
+### Terminal output and useful controls
 
-- `pipewire` + `pipewire-pulse` (or PulseAudio)
-- `parec` (`pulseaudio-utils` / `libpulse` tools) — captures the monitor source
-- `pactl` (libpulse)
-- `gtk4`, `python-gobject`, `python-cairo`, `gtk4-layer-shell`
-- Python venv dependencies: `websockets`, `msgpack`, `ctranslate2`, `sentencepiece`
-- Local Japanese→English model in `models/ja_en/` (Argos `translate-ja_en-1_1.argosmodel`, extracted)
-  — only `sentencepiece.model`, `model/model.bin`, and `metadata.json` are used
+```bash
+./run.sh --no-overlay               # print subtitles in the terminal
+./run.sh --show-source              # show original text above the translation
+./run.sh --src auto                 # detect the spoken language (default)
+./run.sh --dst es                   # translate subtitles into Spanish
+./run.sh --font-size 20             # overlay font size in px
+./run.sh --clear-after 3            # hide subtitles after 3 silent seconds
+./run.sh --sink NAME                # capture a specific output
+./run.sh --verbose                  # transcript and connection diagnostics
+```
 
-## Notes / limitations
+List available audio outputs with `pactl list short sinks`. By default,
+fishsubs captures everything playing on the current default output, including
+other applications and notification sounds.
 
-- Fish Audio `transcribe-stream-2` pricing: $0.12/session hour through Dec 31, 2026,
-  then $0.26/session hour. The local Argos model is free; Google Translate is the
-  free web endpoint (no key).
-- System audio is read from the selected sink's `.monitor` source with `parec`
-  (16 kHz mono, low latency). Pitch/format conversion is done by PipeWire, so the
-  audio sent to Fish is real system output, not the microphone.
-- Draft English comes from local Argos within ~0.05 s of each Fish draft; the
-  final line gets Google's better translation about 0.3–1 s after the phrase
-  ends. Phrase finalisation itself comes ~0.7 s after the speaker pauses.
-- On startup, the script re-executes itself with `LD_PRELOAD=libgtk4-layer-shell.so.0`.
-  That is needed on Arch so the layer surface is created instead of a plain window.
-- If nothing shows up, check `./run.sh --no-overlay --verbose`: 401 = bad key,
-  402 = no balance, 403 = key lacks `stt:write` scope.
+### Local performance and turn detection
+
+```bash
+./run.sh --stt local --local-model base     # smaller/faster, usually less accurate
+./run.sh --stt local --local-model small    # default quality/speed balance
+./run.sh --stt local --local-threads 8      # tune for your CPU
+./run.sh --stt local --silence-ms 900       # wait for a longer pause
+./run.sh --stt local --local-max-utterance 8
+./run.sh --stt local --local-vad-threshold 0.02
+```
+
+Local transcription latency is the pause timeout plus model inference time.
+Larger models can improve accuracy but increase latency and memory use. If
+background music or system sounds trigger transcription, raise
+`--local-vad-threshold`. For short utterances in a known language, `--src`
+can be more reliable than automatic language detection.
+
+Fish-specific options include `--model`, `--turn-mode vad|auto`, and
+`--key-file`. Run `./run.sh --help` for the complete CLI.
+
+## Privacy
+
+Speech-to-text and translation are independent network boundaries:
+
+| Configuration | Audio | Transcript text |
+|---|---|---|
+| `--stt fish` | Streamed to Fish Audio | Depends on `--translator` |
+| `--stt local` | Stays local after model download | Depends on `--translator` |
+| `--translator auto` | No change to STT behavior | Japanese drafts can use local Argos; final lines and other languages can go to Google |
+| `--translator google` | No change to STT behavior | Sent to Google Translate |
+| `--translator local` | No change to STT behavior | Local Japanese→English only |
+| `--translator none` | No change to STT behavior | Not sent to a translator |
+
+Nothing is recorded to disk by the application and the source media is never
+downloaded. Whisper models are cached by the Hugging Face Hub; the Argos model
+is stored in `models/ja_en/`. The Google integration uses unofficial,
+rate-limited web endpoints and may change or become unavailable.
+
+## Troubleshooting
+
+Run with `--no-overlay --verbose` to separate transcription problems from GUI
+problems.
+
+- **Fish 401/403**: check the key and its `stt:write` scope.
+- **Fish 402**: check the account balance or key spend limit.
+- **No local transcription**: try `--local-vad-threshold 0.005`, check the
+  selected sink, and watch `--verbose` output.
+- **Music causes false transcription**: raise `--local-vad-threshold`.
+- **Wrong detected language on short lines**: set `--src` explicitly.
+- **Overlay missing on Hyprland**: install `gtk4-layer-shell` and check the
+  terminal logs. The launcher preloads the layer-shell library before GTK.
+- **No audio device**: run `pactl get-default-sink` and `pactl list short sinks`.
+
+## Development
+
+```bash
+.venv/bin/python -m compileall -q fishsubs.py scripts tests
+.venv/bin/python -m unittest discover -s tests -v
+./run.sh --demo --no-overlay
+git diff --check
+```
+
+The unit tests use synthetic PCM and mocked model output; they do not download
+models or require a Fish key. Real-audio behavior should also be tested when
+changing audio capture, segmentation, or model integration.
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md),
+[SECURITY.md](SECURITY.md), and the GitHub issue templates.
+
+## License
+
+[MIT](LICENSE) © 2026 Sharad Bhadait

@@ -1,0 +1,45 @@
+name: Bug report
+description: Report a reproducible problem with fishsubs
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove API keys, usernames, private paths, and private audio from your report.
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Include the command and the smallest steps that reproduce the issue.
+      placeholder: "./run.sh --stt local --no-overlay --verbose"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and logs
+      description: Paste the complete error and relevant verbose logs, with secrets removed.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: backend
+    attributes:
+      label: Speech-to-text backend
+      placeholder: Fish or local faster-whisper
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Distro, Python version, PipeWire/PulseAudio, Wayland compositor, and CPU/GPU.
+    validations:
+      required: true

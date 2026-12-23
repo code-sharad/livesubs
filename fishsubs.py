@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""Live subtitles for audio playing on Linux (PipeWire).
+"""Live multilingual subtitles for audio playing on Linux (PipeWire).
 
 Audio path:
-    system output (pw-record) -> Fish Audio realtime STT
-    (transcribe-stream-2) -> translation (Google endpoint)
-    -> GTK4 layer-shell overlay (or console with --no-overlay).
+    system output (parec) -> Fish Audio or local faster-whisper STT
+    -> local/Google translation -> GTK4 layer-shell overlay (or console).
 
 Run with --help for options.
 """
 from __future__ import annotations
 
 import argparse
+import array
 import asyncio
 import contextlib
 import http.client
 import json
+import math
 import os
 import re
 import shutil
@@ -24,6 +25,7 @@ import sys
 import threading
 import time
 import urllib.parse
+from collections import deque
 from pathlib import Path
 
 import msgpack
@@ -32,6 +34,7 @@ from websockets.exceptions import ConnectionClosed, InvalidStatus
 
 FISH_URL = "wss://api.fish.audio/v1/asr/realtime"
 FISH_MODEL = "transcribe-stream-2"
+DEFAULT_LOCAL_MODEL = "small"
 SAMPLE_RATE = 16000
 CHUNK_MS = 40
 CHUNK_BYTES = SAMPLE_RATE * 2 * CHUNK_MS // 1000  # 1280 bytes = 40 ms of s16le mono
@@ -55,6 +58,112 @@ class FatalError(Exception):
 
 class RetryError(Exception):
     """Temporary problem: wait and reconnect."""
+
+
+# --------------------------------------------------------------------------- #
+# Local speech-to-text
+# --------------------------------------------------------------------------- #
+
+def pcm_level(chunk: bytes) -> float:
+    """Return the normalized RMS level of a signed 16-bit little-endian PCM chunk."""
+    samples = array.array("h")
+    samples.frombytes(chunk)
+    if not samples:
+        return 0.0
+    if sys.byteorder != "little":
+        samples.byteswap()
+    rms = math.sqrt(sum(sample * sample for sample in samples) / len(samples))
+    return rms / 32768.0
+
+
+class UtteranceSegmenter:
+    """Split a PCM stream at pauses, with a hard limit for continuous speech."""
+
+    def __init__(
+        self,
+        silence_ms: int = 700,
+        max_seconds: float = 12.0,
+        threshold: float = 0.01,
+    ):
+        self.threshold = max(0.0001, min(1.0, threshold))
+        self.silence_frames = max(1, round(silence_ms / CHUNK_MS))
+        self.max_frames = max(1, round(max_seconds * 1000 / CHUNK_MS))
+        self.min_speech_frames = max(1, round(200 / CHUNK_MS))
+        self._pre_roll = deque(maxlen=max(1, round(200 / CHUNK_MS)))
+        self._frames: list[bytes] = []
+        self._silent_frames = 0
+        self._speech_frames = 0
+
+    def _reset(self) -> None:
+        self._frames = []
+        self._silent_frames = 0
+        self._speech_frames = 0
+
+    def add(self, chunk: bytes) -> bytes | None:
+        """Add one PCM frame and return a completed utterance, if one is ready."""
+        is_speech = pcm_level(chunk) >= self.threshold
+        if not self._frames:
+            if not is_speech:
+                self._pre_roll.append(chunk)
+                return None
+            self._frames.extend(self._pre_roll)
+            self._pre_roll.clear()
+
+        self._frames.append(chunk)
+        if is_speech:
+            self._speech_frames += 1
+            self._silent_frames = 0
+        else:
+            self._silent_frames += 1
+
+        enough_speech = self._speech_frames >= self.min_speech_frames
+        at_limit = len(self._frames) >= self.max_frames
+        if enough_speech and (self._silent_frames >= self.silence_frames or at_limit):
+            return self.flush()
+        if at_limit:
+            # Do not let a stream of short noises grow the buffer indefinitely.
+            self._reset()
+        return None
+
+    def flush(self) -> bytes | None:
+        """Return buffered speech, discarding clicks shorter than 200 ms."""
+        audio = b"".join(self._frames) if self._speech_frames >= self.min_speech_frames else None
+        self._reset()
+        return audio
+
+
+class LocalWhisperTranscriber:
+    """Multilingual offline transcription with faster-whisper on the CPU."""
+
+    def __init__(self, model_name: str, threads: int):
+        try:
+            import numpy as np
+            from faster_whisper import WhisperModel
+        except ImportError as exc:
+            raise FatalError(
+                "local STT requires faster-whisper and numpy; install them with "
+                "'uv pip install --python .venv/bin/python -r requirements-local.txt'"
+            ) from exc
+
+        self.np = np
+        self.model = WhisperModel(
+            model_name,
+            device="cpu",
+            compute_type="int8",
+            cpu_threads=max(1, threads),
+        )
+
+    def transcribe(self, audio: bytes, language: str) -> tuple[str, str | None]:
+        samples = self.np.frombuffer(audio, dtype=self.np.int16).astype(self.np.float32) / 32768.0
+        segments, info = self.model.transcribe(
+            samples,
+            language=None if language == "auto" else language,
+            beam_size=1,
+            condition_on_previous_text=False,
+            vad_filter=True,
+        )
+        text = clean_text(" ".join(segment.text for segment in segments))
+        return text, getattr(info, "language", None)
 
 
 # --------------------------------------------------------------------------- #
@@ -318,7 +427,7 @@ class ConsolePresenter:
 
 
 # --------------------------------------------------------------------------- #
-# Worker: audio capture + Fish STT + translation + clear timer
+# Worker: audio capture + STT + translation + clear timer
 # --------------------------------------------------------------------------- #
 
 class Worker:
@@ -347,6 +456,7 @@ class Worker:
 
         self.google: GoogleTranslator | None = None
         self.local: ArgosTranslator | None = None
+        self.whisper: LocalWhisperTranscriber | None = None
         choice = getattr(args, "translator", "auto")
         if choice in ("auto", "google"):
             self.google = GoogleTranslator()
@@ -417,7 +527,7 @@ class Worker:
         except asyncio.TimeoutError:
             return True
 
-    # -- Fish Audio session --------------------------------------------------
+    # -- Speech-to-text sessions ---------------------------------------------
 
     async def _session_loop(self) -> None:
         delay = 1.0
@@ -462,6 +572,12 @@ class Worker:
         return config
 
     async def _one_session(self) -> None:
+        if getattr(self.args, "stt", "fish") == "local":
+            await self._local_session()
+        else:
+            await self._fish_session()
+
+    async def _fish_session(self) -> None:
         headers = {"Authorization": f"Bearer {self.key}", "model": self.args.model}
         try:
             ws = await websockets.connect(
@@ -581,6 +697,81 @@ class Worker:
                     with contextlib.suppress(Exception):
                         await audio_task
 
+    async def _get_local_transcriber(self) -> LocalWhisperTranscriber:
+        if self.whisper is None:
+            model_name = self.args.local_model
+            log(f"loading local Whisper model '{model_name}' (the first run may download it)")
+            try:
+                self.whisper = await asyncio.to_thread(
+                    LocalWhisperTranscriber, model_name, self.args.local_threads
+                )
+            except FatalError:
+                raise
+            except Exception as exc:
+                raise FatalError(f"could not load local Whisper model '{model_name}': {exc}") from exc
+            log("local Whisper model ready; transcription is running on CPU")
+        return self.whisper
+
+    async def _local_audio_producer(self, queue: asyncio.Queue) -> None:
+        """Capture continuously while the consumer transcribes earlier utterances."""
+        segmenter = UtteranceSegmenter(
+            silence_ms=self.args.silence_ms,
+            max_seconds=self.args.local_max_utterance,
+            threshold=self.args.local_vad_threshold,
+        )
+        try:
+            async for chunk in self._audio_chunks():
+                utterance = segmenter.add(chunk)
+                if utterance is not None:
+                    await queue.put(utterance)
+            utterance = segmenter.flush()
+            if utterance is not None:
+                await queue.put(utterance)
+            await queue.put(None)
+        except Exception as exc:
+            await queue.put(exc)
+
+    async def _local_session(self) -> None:
+        transcriber = await self._get_local_transcriber()
+        assert self.stop_event is not None
+        queue: asyncio.Queue = asyncio.Queue(maxsize=4)
+        producer = asyncio.create_task(self._local_audio_producer(queue))
+        stop_task = asyncio.create_task(self.stop_event.wait())
+        turn_index = 0
+        try:
+            while not self.stop_event.is_set():
+                get_task = asyncio.create_task(queue.get())
+                done, _ = await asyncio.wait(
+                    {get_task, stop_task}, return_when=asyncio.FIRST_COMPLETED
+                )
+                if stop_task in done:
+                    get_task.cancel()
+                    await asyncio.gather(get_task, return_exceptions=True)
+                    break
+
+                item = get_task.result()
+                if item is None:
+                    break
+                if isinstance(item, Exception):
+                    raise item
+
+                turn_index += 1
+                try:
+                    text, detected_language = await asyncio.to_thread(
+                        transcriber.transcribe, item, self.src
+                    )
+                except Exception as exc:
+                    log(f"local transcription failed for one utterance: {exc}")
+                    continue
+                if self.args.verbose and text:
+                    log(f"local transcript [lang={detected_language or '?'}]: {text}")
+                if text:
+                    self._on_text(text, turn_index, final=True)
+        finally:
+            stop_task.cancel()
+            producer.cancel()
+            await asyncio.gather(stop_task, producer, return_exceptions=True)
+
     async def _say_goodbye(self, ws) -> None:
         """Tell Fish to commit the last turn and close (best effort, <= 1.5 s)."""
         with contextlib.suppress(Exception):
@@ -616,6 +807,14 @@ class Worker:
             return None
 
     async def _audio_sender(self, ws) -> None:
+        try:
+            async for chunk in self._audio_chunks():
+                await ws.send(msgpack.packb({"type": "audio", "data": chunk}))
+        except ConnectionClosed:
+            pass
+
+    async def _audio_chunks(self):
+        """Yield 40 ms PCM frames from the selected output's monitor source."""
         assert self.stop_event is not None
         while not self.stop_event.is_set():
             sink = self.args.sink or await self._default_sink()
@@ -648,16 +847,13 @@ class Worker:
             if self.args.verbose:
                 log(f"capturing audio output '{source}'")
 
-            ws_closed = False
             try:
-                while True:
+                while not self.stop_event.is_set():
                     try:
                         chunk = await proc.stdout.readexactly(CHUNK_BYTES)
                     except asyncio.IncompleteReadError:
                         break
-                    await ws.send(msgpack.packb({"type": "audio", "data": chunk}))
-            except ConnectionClosed:
-                ws_closed = True
+                    yield chunk
             finally:
                 if proc.returncode is None:
                     with contextlib.suppress(ProcessLookupError):
@@ -676,7 +872,7 @@ class Worker:
                         f"{err.decode('utf-8', 'replace').strip()[:200]}"
                     )
 
-            if ws_closed or self.stop_event.is_set():
+            if self.stop_event.is_set():
                 break
             log("audio capture stopped; restarting in 1s")
             if not await self._sleep_or_stop(1.0):
@@ -1054,8 +1250,13 @@ def run_overlay(worker: Worker) -> None:
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(
-        description="Live Japanese->English subtitles for whatever is playing on Linux "
-                    "(Fish Audio streaming STT + Google translation + overlay).",
+        description="Live multilingual subtitles for whatever is playing on Linux "
+                    "(Fish Audio or local faster-whisper STT + translation + overlay).",
+    )
+    p.add_argument(
+        "--stt", choices=("fish", "local"), default="fish",
+        help="speech-to-text backend: Fish Audio streaming API or local faster-whisper "
+             "(default: fish)",
     )
     p.add_argument("--key-file", help="file containing FISH_API_KEY=... (default: ~/.config/fish-subtitles.env)")
     p.add_argument(
@@ -1070,19 +1271,37 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--dst", default="en", help="subtitle language (default: en)")
     p.add_argument("--model", default=FISH_MODEL, help=f"Fish Audio realtime model (default: {FISH_MODEL})")
     p.add_argument(
+        "--local-model", default=DEFAULT_LOCAL_MODEL, metavar="NAME",
+        help="faster-whisper model size, Hugging Face model ID, or local path "
+             f"(default: {DEFAULT_LOCAL_MODEL}; use a multilingual model for --src auto)",
+    )
+    p.add_argument(
+        "--local-threads", type=int, default=4, metavar="N",
+        help="CPU threads for local transcription (default: 4)",
+    )
+    p.add_argument(
+        "--local-vad-threshold", type=float, default=0.01, metavar="LEVEL",
+        help="local speech energy threshold from 0 to 1; raise it if music triggers "
+             "transcription (default: 0.01)",
+    )
+    p.add_argument(
+        "--local-max-utterance", type=float, default=12.0, metavar="SECONDS",
+        help="maximum local utterance length during continuous speech (default: 12)",
+    )
+    p.add_argument(
         "--turn-mode", choices=("vad", "auto"), default="vad",
-        help="how Fish ends a spoken turn: 'vad' commits after a short pause "
-             "(default, best for subtitles); 'auto' uses semantic turn detection",
+        help="Fish only: 'vad' commits after a short pause (default, best for subtitles); "
+             "'auto' uses semantic turn detection",
     )
     p.add_argument(
         "--silence-ms", type=int, default=700, metavar="MS",
-        help="pause in milliseconds that ends a phrase in --turn-mode vad (default: 700)",
+        help="pause that ends a phrase in Fish VAD or local mode (default: 700)",
     )
     p.add_argument(
         "--translator", choices=("auto", "google", "local", "none"), default="auto",
         help="auto = local Argos for Japanese drafts + Google for final lines, with "
-             "local fallback (default); google = Google only; local = bundled "
-             "Japanese->English model only; none = transcript only",
+             "local fallback (default); google = Google only; local = downloaded "
+             "Argos Japanese->English model only; none = transcript only",
     )
     p.add_argument(
         "--clear-after", type=float, default=6.0, metavar="SECONDS",
@@ -1151,7 +1370,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_overlay:
         ensure_layer_shell_preload()
 
-    if not args.demo:
+    args._key = None
+    if not args.demo and args.stt == "fish":
         key = load_api_key(args.key_file)
         if not key:
             print(
@@ -1159,19 +1379,21 @@ def main(argv: list[str] | None = None) -> int:
                 "Save it (readable only by you) and run again:\n"
                 "    install -m 600 /dev/null ~/.config/fish-subtitles.env\n"
                 "    printf 'FISH_API_KEY=sk-fish-...\\n' > ~/.config/fish-subtitles.env\n\n"
-                "Or pass --key-file PATH, or export FISH_API_KEY=... in your shell.",
+                "Or pass --key-file PATH, export FISH_API_KEY=... in your shell, "
+                "or use --stt local for offline transcription.",
                 file=sys.stderr,
             )
             return 1
         args._key = key
-    else:
-        args._key = None
 
     if args.no_overlay:
         presenter = ConsolePresenter(args.src, args.dst, args.show_source)
         worker = Worker(args, presenter)
         if not args.demo:
-            log(f"listening to system audio (src={args.src} -> dst={args.dst}). Press Ctrl+C to stop.")
+            log(
+                f"listening to system audio via {args.stt} STT "
+                f"(src={args.src} -> dst={args.dst}). Press Ctrl+C to stop."
+            )
 
         def on_signal(*_args):
             worker.stop()

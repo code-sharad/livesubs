@@ -1,5 +1,27 @@
+# Python environments and caches
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+
+# Local credentials
 .env
+.env.*
+*.env
+!.env.example
+
+# Downloaded model weights and caches
 models/
+
+# Editor and OS files
+.DS_Store
+.vscode/
+.idea/

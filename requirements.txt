@@ -1,0 +1,4 @@
+websockets>=14,<18
+msgpack>=1.0,<2
+ctranslate2>=4.0,<5
+sentencepiece>=0.2,<1
