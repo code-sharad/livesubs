@@ -1,8 +1,8 @@
-# fishsubs
+# LiveSubs
 
 Live multilingual subtitles for anything playing on Linux.
 
-fishsubs captures a PipeWire/PulseAudio output, transcribes speech with **Fish
+LiveSubs captures a PipeWire/PulseAudio output, transcribes speech with **Fish
 Audio's streaming API** or **local faster-whisper**, optionally translates the
 text, and displays it in a click-through GTK4 overlay. A terminal-only mode is
 also available.
@@ -72,8 +72,8 @@ Clone the project and create a virtual environment with access to the system
 GTK bindings:
 
 ```bash
-git clone https://github.com/code-sharad/fish-subtitles.git
-cd fish-subtitles
+git clone https://github.com/code-sharad/livesubs.git
+cd livesubs
 python -m venv --system-site-packages .venv
 ```
 
@@ -128,13 +128,15 @@ Models ending in `.en` are English-only; do not use one for multilingual mode.
 To use Fish Audio instead, save an API key with the `stt:write` scope:
 
 ```bash
-install -m 600 /dev/null ~/.config/fish-subtitles.env
-printf 'FISH_API_KEY=sk-fish-...\n' > ~/.config/fish-subtitles.env
+install -m 600 /dev/null ~/.config/livesubs.env
+printf 'FISH_API_KEY=sk-fish-...\n' > ~/.config/livesubs.env
 ./run.sh --stt fish
 ```
 
 `FISH_API_KEY`, `FISH_AUDIO_API_KEY`, and `--key-file PATH` are also supported.
-Fish remains the default backend for backward compatibility. Check Fish
+The legacy `~/.config/fish-subtitles.env` and `~/.config/fish-audio.env` files
+remain supported after the LiveSubs rename. Fish remains the default backend
+for backward compatibility. Check Fish
 Audio's current pricing and key requirements before using the cloud backend.
 
 ## Common configurations
@@ -184,7 +186,7 @@ currently narrower feature.
 ```
 
 List available audio outputs with `pactl list short sinks`. By default,
-fishsubs captures everything playing on the current default output, including
+LiveSubs captures everything playing on the current default output, including
 other applications and notification sounds.
 
 ### Local performance and turn detection
@@ -243,7 +245,7 @@ problems.
 ## Development
 
 ```bash
-.venv/bin/python -m compileall -q fishsubs.py scripts tests
+.venv/bin/python -m compileall -q livesubs.py scripts tests
 .venv/bin/python -m unittest discover -s tests -v
 ./run.sh --demo --no-overlay
 git diff --check

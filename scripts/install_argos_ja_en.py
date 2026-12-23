@@ -22,7 +22,7 @@ REQUIRED_FILES = (
 
 
 def fetch(url: str, destination: Path, timeout: int = 120) -> None:
-    request = urllib.request.Request(url, headers={"User-Agent": "fishsubs-model-installer/1"})
+    request = urllib.request.Request(url, headers={"User-Agent": "livesubs-model-installer/1"})
     with urllib.request.urlopen(request, timeout=timeout) as response, destination.open("wb") as output:
         shutil.copyfileobj(response, output)
 
@@ -44,7 +44,7 @@ def install(destination: Path) -> None:
         return
 
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="fishsubs-model-") as temp_name:
+    with tempfile.TemporaryDirectory(prefix="livesubs-model-") as temp_name:
         temp = Path(temp_name)
         index_path = temp / "index.json"
         archive_path = temp / "model.argosmodel"

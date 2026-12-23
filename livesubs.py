@@ -39,12 +39,12 @@ SAMPLE_RATE = 16000
 CHUNK_MS = 40
 CHUNK_BYTES = SAMPLE_RATE * 2 * CHUNK_MS // 1000  # 1280 bytes = 40 ms of s16le mono
 MIN_TRANSLATE_INTERVAL = 0.8  # seconds between draft translations (final lines skip this)
-DEFAULT_KEY_FILE = Path.home() / ".config" / "fish-subtitles.env"
+DEFAULT_KEY_FILE = Path.home() / ".config" / "livesubs.env"
 SPEAKER_TAG_RE = re.compile(r"<\|[^|]*\|>")
 
 
 def log(msg: str) -> None:
-    print(f"[fishsubs] {msg}", file=sys.stderr, flush=True)
+    print(f"[livesubs] {msg}", file=sys.stderr, flush=True)
 
 
 def clean_text(text: str) -> str:
@@ -206,7 +206,11 @@ def load_api_key(key_file: str | None) -> str | None:
     env_key = os.environ.get("FISH_API_KEY", "").strip()
     if env_key:
         return env_key
-    for path in (DEFAULT_KEY_FILE, Path.home() / ".config" / "fish-audio.env"):
+    for path in (
+        DEFAULT_KEY_FILE,
+        Path.home() / ".config" / "fish-subtitles.env",  # pre-LiveSubs config
+        Path.home() / ".config" / "fish-audio.env",
+    ):
         key = _key_from_file(path)
         if key:
             return key
@@ -470,7 +474,7 @@ class Worker:
     # -- lifecycle ----------------------------------------------------------
 
     def start(self) -> None:
-        self.thread = threading.Thread(target=self._run_thread, name="fishsubs-worker", daemon=True)
+        self.thread = threading.Thread(target=self._run_thread, name="livesubs-worker", daemon=True)
         self.thread.start()
 
     def _run_thread(self) -> None:
@@ -1095,7 +1099,7 @@ def run_overlay(worker: Worker) -> None:
     font_size = max(10, min(64, int(getattr(worker.args, "font_size", 18))))
     source_size = max(9, font_size - 6)
     css = """
-    window.fishsubs {
+    window.livesubs {
         background-color: transparent;
         /* Omarchy's glassy GTK css sets `window { backdrop-filter: blur(20px) }`,
            which makes Hyprland blur the whole overlay layer surface (the movie
@@ -1122,7 +1126,7 @@ def run_overlay(worker: Worker) -> None:
 
     class Overlay(Gtk.Application):
         def __init__(self):
-            super().__init__(application_id="io.github.fishsubs.Overlay", flags=0)
+            super().__init__(application_id="io.github.codesharad.livesubs", flags=0)
             self.win = None
             self.box = None
             self.src_label = None
@@ -1139,12 +1143,12 @@ def run_overlay(worker: Worker) -> None:
 
         def do_activate(self):
             win = Gtk.ApplicationWindow(application=self)
-            win.add_css_class("fishsubs")
+            win.add_css_class("livesubs")
             win.set_decorated(False)
-            win.set_title("Fish Subtitles")
+            win.set_title("LiveSubs")
 
             LayerShell.init_for_window(win)
-            LayerShell.set_namespace(win, "fish-subtitles")
+            LayerShell.set_namespace(win, "livesubs")
             LayerShell.set_layer(win, LayerShell.Layer.OVERLAY)
             for edge in (LayerShell.Edge.LEFT, LayerShell.Edge.RIGHT, LayerShell.Edge.BOTTOM):
                 LayerShell.set_anchor(win, edge, True)
@@ -1258,7 +1262,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help="speech-to-text backend: Fish Audio streaming API or local faster-whisper "
              "(default: fish)",
     )
-    p.add_argument("--key-file", help="file containing FISH_API_KEY=... (default: ~/.config/fish-subtitles.env)")
+    p.add_argument("--key-file", help="file containing FISH_API_KEY=... (default: ~/.config/livesubs.env)")
     p.add_argument(
         "--sink",
         help="audio output (sink) to capture, e.g. from `pactl list short sinks` "
@@ -1377,8 +1381,8 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 "No Fish Audio API key found.\n\n"
                 "Save it (readable only by you) and run again:\n"
-                "    install -m 600 /dev/null ~/.config/fish-subtitles.env\n"
-                "    printf 'FISH_API_KEY=sk-fish-...\\n' > ~/.config/fish-subtitles.env\n\n"
+                "    install -m 600 /dev/null ~/.config/livesubs.env\n"
+                "    printf 'FISH_API_KEY=sk-fish-...\\n' > ~/.config/livesubs.env\n\n"
                 "Or pass --key-file PATH, export FISH_API_KEY=... in your shell, "
                 "or use --stt local for offline transcription.",
                 file=sys.stderr,

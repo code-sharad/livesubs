@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve fishsubs. Bug reports, reproducible test cases,
+Thanks for helping improve LiveSubs. Bug reports, reproducible test cases,
 documentation fixes, and focused pull requests are welcome.
 
 ## Development setup
@@ -35,7 +35,7 @@ model download.
 6. Run the checks before submitting:
 
    ```bash
-   python -m compileall -q fishsubs.py tests
+   python -m compileall -q livesubs.py tests
    python -m unittest discover -s tests -v
    ./run.sh --demo --no-overlay
    git diff --check
