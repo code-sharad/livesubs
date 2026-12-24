@@ -17,13 +17,15 @@ downloads and compiles dependencies, including the pinned Rune revision.
 ./run.sh
 ```
 
-1. Click **Test overlay**. Three sample captions appear near the bottom of the
-   screen. This preview uses no audio, models or API key.
+1. Click **Test overlay** to preview sample captions near the bottom of the
+   screen (or check the **Subtitle preview** directly inside the window). This
+   preview uses no audio, models or API key.
 2. [Configure Fish Audio](#fish-audio) for the default low-latency streaming
    mode, or install the [local model dependencies](#local-models) for slower,
    private offline captions.
 3. Play a video, choose your settings, and click **Start subtitles**.
-   Click **Stop** to change settings or end the session.
+   Click **Stop subtitles** (or **Stop preview**) to change settings or end the
+   session.
 
 The desktop starts with **Fish Audio** and **Auto → English · Google**. No
 audio is sent until you start a session; Fish Audio requires an API key. For
@@ -53,7 +55,7 @@ Then clone and test the app.
 ```bash
 git clone https://github.com/code-sharad/livesubs.git
 cd livesubs
-./run.sh --demo --show-source
+./run.sh --demo
 ```
 
 Install fonts for the languages you want to read, for example
@@ -130,7 +132,11 @@ speech that switches languages mid-sentence can still be misidentified.
 The desktop Fish session uses a 400 ms silence window to end a phrase.
 This combination uses neither Whisper nor Argos. If Google is unavailable,
 LiveSubs shows the original and waits a minute before retrying. The OpenCode-themed
-overlay is one continuous English strip. It never wraps or adds an original-text
+overlay is one continuous English strip with a blurred translucent backdrop and
+a thin neutral border (matched by the in-window **Subtitle preview** over a sky
+background, with a 10–64 px **Subtitle size** control and expand toggle). On
+Wayland compositors with background blur support such as Hyprland, the overlay
+blurs only the caption strip region. It never wraps or adds an original-text
 row: older words elide at the left while the newest words stay visible at the
 right. Draft text is append-only: new source suffixes are translated and added
 after the visible words. Alternative recognition hypotheses update pending state
