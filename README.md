@@ -237,21 +237,11 @@ python3 -m http.server 8000 --directory docs
 
 Then open `http://localhost:8000`.
 
-### Deploy to Vercel
+### GitHub Pages
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/code-sharad/livesubs)
-
-The repository includes `vercel.json` and `.vercelignore`, so Vercel serves
-the `docs/` folder directly with no build step and leaves the Rust and Python
-files out of the deployment. Import the repository at
-[vercel.com/new](https://vercel.com/new) and keep the default settings, or
-deploy from the repository root with the Vercel CLI:
-
-```bash
-npx vercel@latest --prod
-```
-
-GitHub Pages can also serve the `main` branch `/docs` folder.
+The site is hosted with GitHub Pages at
+<https://code-sharad.github.io/livesubs/>, served directly from the `main`
+branch's `docs/` folder with no build step.
 
 ## License
 
