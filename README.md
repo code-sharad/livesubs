@@ -225,6 +225,34 @@ rate-limit requests. If translation fails, LiveSubs shows the original text.
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development and testing, and
 [SECURITY.md](SECURITY.md) for reporting security issues.
 
+## Landing page
+
+The project site is a static page in [`docs/`](docs/index.html), using the
+same Inter and IBM Plex Mono fonts as the desktop controls. Preview it from
+the repository root with:
+
+```bash
+python3 -m http.server 8000 --directory docs
+```
+
+Then open `http://localhost:8000`.
+
+### Deploy to Vercel
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/code-sharad/livesubs)
+
+The repository includes `vercel.json` and `.vercelignore`, so Vercel serves
+the `docs/` folder directly with no build step and leaves the Rust and Python
+files out of the deployment. Import the repository at
+[vercel.com/new](https://vercel.com/new) and keep the default settings, or
+deploy from the repository root with the Vercel CLI:
+
+```bash
+npx vercel@latest --prod
+```
+
+GitHub Pages can also serve the `main` branch `/docs` folder.
+
 ## License
 
 [MIT](LICENSE) © 2026 Sharad Bhadait. Model weights and third-party services

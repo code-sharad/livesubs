@@ -1,0 +1,4 @@
+# Deploy only the static landing page.
+/*
+!docs
+!vercel.json
