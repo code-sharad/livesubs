@@ -2,3 +2,6 @@ faster-whisper>=1.2,<2
 # faster-whisper 1.2.1 passes metadata_errors, which PyAV 19 removed.
 av>=11,<19
 numpy>=1.26
+# Also used by the optional offline Japanese-to-English model.
+ctranslate2>=4.0,<5
+sentencepiece>=0.2,<1

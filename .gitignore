@@ -25,3 +25,6 @@ models/
 .DS_Store
 .vscode/
 .idea/
+
+# Rust build artifacts
+/target/
