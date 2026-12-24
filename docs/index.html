@@ -6,9 +6,12 @@
   <title>LiveSubs — Live subtitles for system audio</title>
   <meta name="description" content="LiveSubs listens to system output on Linux, not your microphone. Transcribe on device with Whisper or stream through Fish Audio, then read one clean caption line over the video.">
   <meta name="theme-color" content="#0b0d14">
+  <meta name="color-scheme" content="dark">
   <meta property="og:title" content="LiveSubs — Live subtitles for system audio">
   <meta property="og:description" content="Live subtitles for whatever is playing on your computer. On-device Whisper or streaming Fish Audio, one click-through caption line, Linux.">
+  <meta property="og:type" content="website">
   <link rel="icon" href="assets/livesubs.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/InterVariable.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body id="top">
@@ -18,10 +21,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
   <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
   <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
   <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
   <symbol id="i-audio-lines" viewBox="0 0 24 24"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></symbol>
+  <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M2 2l20 20"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/></symbol>
   <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
   <symbol id="i-languages" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
   <symbol id="i-captions" viewBox="0 0 24 24"><rect width="18" height="14" x="3" y="5" rx="2"/><path d="M7 15h4"/><path d="M15 15h2"/><path d="M7 11h2"/><path d="M13 11h4"/></symbol>
@@ -36,24 +41,29 @@
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
 </svg>
 
-<header class="site-header">
+<header class="site-header" id="site-header">
   <div class="container header-inner">
     <a class="brand" href="#top" aria-label="LiveSubs home">
-      <img src="assets/livesubs.svg" width="30" height="30" alt="">
+      <img src="assets/livesubs.svg" width="28" height="28" alt="">
       <span>LiveSubs</span>
     </a>
 
-    <nav class="nav" aria-label="Primary">
+    <nav class="nav-pill" aria-label="Primary">
       <a href="#how-it-works">How it works</a>
       <a href="#preview">Preview</a>
       <a href="#privacy">Privacy</a>
       <a href="#setup">Setup</a>
+      <a href="#faq">FAQ</a>
     </nav>
 
     <div class="header-actions">
       <a class="btn btn-quiet btn-small header-github" href="https://github.com/code-sharad/livesubs" target="_blank" rel="noreferrer">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-github"/></svg>
         <span>GitHub</span>
+      </a>
+      <a class="btn btn-primary btn-small header-setup" href="#setup">
+        <span>Set up</span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-right"/></svg>
       </a>
       <button class="icon-btn menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
         <svg class="icon icon-menu" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"/></svg>
@@ -67,6 +77,7 @@
     <a href="#preview">Preview</a>
     <a href="#privacy">Privacy</a>
     <a href="#setup">Setup</a>
+    <a href="#faq">FAQ</a>
     <a href="https://github.com/code-sharad/livesubs" target="_blank" rel="noreferrer">GitHub <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a>
   </nav>
 </header>
@@ -74,13 +85,21 @@
 <main id="main">
 
   <section class="hero" aria-labelledby="hero-title">
-    <div class="container hero-grid">
+    <div class="container">
       <div class="hero-copy reveal">
+        <a class="badge" href="https://github.com/code-sharad/livesubs" target="_blank" rel="noreferrer">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Rust + Rune · MIT licensed</span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-up-right"/></svg>
+        </a>
         <h1 id="hero-title">Live subtitles for whatever is playing on your computer</h1>
         <p class="lede">LiveSubs listens to system output on Linux, not your microphone. Transcribe on device with Whisper or stream through Fish Audio, then read one clean caption line over the video.</p>
         <div class="actions">
-          <a class="btn btn-primary" href="#setup">Set up LiveSubs <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-          <a class="btn btn-secondary" href="https://github.com/code-sharad/livesubs" target="_blank" rel="noreferrer">
+          <a class="btn btn-primary btn-large" href="#setup">
+            Set up LiveSubs
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+          </a>
+          <a class="btn btn-secondary btn-large" href="https://github.com/code-sharad/livesubs" target="_blank" rel="noreferrer">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-github"/></svg>
             <span>View on GitHub</span>
           </a>
@@ -92,195 +111,266 @@
         </ul>
       </div>
 
-      <figure class="hero-visual reveal" style="--delay: 120ms">
-        <div class="film-frame">
-          <img class="film-image" src="assets/sky.jpg" width="1200" height="420" alt="A full moon over layered mountain ridges at night">
-          <div class="caption-strip hero-strip">
-            <span class="caption-text" data-full="The whole valley goes quiet under the moon.">The whole valley goes quiet under the moon.</span>
+      <figure class="hero-stage reveal" style="--delay: 140ms">
+        <div class="frame stage-frame">
+          <div class="frame-inner stage-inner">
+            <div class="film-frame">
+              <img class="film-image" src="assets/sky.jpg" width="1200" height="420" alt="A full moon over layered mountain ridges at night" fetchpriority="high">
+              <div class="caption-strip hero-strip">
+                <span class="caption-text" data-full="The whole valley goes quiet under the moon.">The whole valley goes quiet under the moon.</span>
+              </div>
+            </div>
+            <figcaption class="stage-bar">
+              <span class="stage-status"><span class="status-dot" aria-hidden="true"></span>Overlay preview</span>
+              <span class="stage-detail">Click-through · Wayland layer-shell</span>
+              <span class="mono">22 px</span>
+            </figcaption>
           </div>
         </div>
-        <figcaption class="visual-caption">
-          <span><span class="status-dot" aria-hidden="true"></span>Overlay preview</span>
-          <span class="mono">22 px</span>
-        </figcaption>
       </figure>
     </div>
   </section>
 
   <section class="section" id="how-it-works" aria-labelledby="how-title">
     <div class="container">
-      <div class="section-head">
+      <header class="section-head">
         <p class="kicker">How it works</p>
         <h2 id="how-title">From system audio to one readable line</h2>
         <p class="section-lede">Capture and display work the same way every time. Transcription and translation are separate choices, so the same pipeline can stay on your machine or use a cloud service.</p>
-      </div>
+      </header>
 
-      <ol class="pipeline">
-        <li class="pipeline-step">
-          <div class="step-top">
-            <svg class="icon step-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-audio-lines"/></svg>
-            <span class="step-num mono">01</span>
+      <ol class="steps">
+        <li class="step-card">
+          <div class="specimen" aria-hidden="true">
+            <div class="mini-list">
+              <div class="mini-row">
+                <span class="mini-icon"><svg class="icon" viewBox="0 0 24 24"><use href="#i-audio-lines"/></svg></span>
+                <span class="mini-label">System output</span>
+                <span class="mini-tag is-live"><span class="status-dot"></span>Live</span>
+              </div>
+              <div class="mini-row is-quiet">
+                <span class="mini-icon"><svg class="icon" viewBox="0 0 24 24"><use href="#i-mic-off"/></svg></span>
+                <span class="mini-label">Microphone</span>
+                <span class="mini-tag">Not opened</span>
+              </div>
+            </div>
+            <p class="specimen-foot mono">16 kHz mono PCM</p>
           </div>
-          <h3>Capture</h3>
-          <p>PipeWire or PulseAudio output is captured as 16 kHz mono PCM. Your microphone is never opened.</p>
+          <div class="step-body">
+            <div class="step-top">
+              <span class="step-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-audio-lines"/></svg></span>
+              <span class="step-num mono">01</span>
+            </div>
+            <h3>Capture</h3>
+            <p>PipeWire or PulseAudio output is captured as 16 kHz mono PCM. Your microphone is never opened.</p>
+          </div>
         </li>
-        <li class="pipeline-step">
-          <div class="step-top">
-            <svg class="icon step-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file-text"/></svg>
-            <span class="step-num mono">02</span>
+
+        <li class="step-card">
+          <div class="specimen specimen-center" aria-hidden="true">
+            <div class="mini-segment">
+              <span class="mini-seg is-active">On device</span>
+              <span class="mini-seg">Fish Audio</span>
+            </div>
+            <p class="specimen-foot mono">After a pause · live drafts</p>
           </div>
-          <h3>Transcribe</h3>
-          <p>On device, Whisper transcribes each phrase after a pause. With Fish Audio, partial drafts arrive while someone is still speaking.</p>
+          <div class="step-body">
+            <div class="step-top">
+              <span class="step-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file-text"/></svg></span>
+              <span class="step-num mono">02</span>
+            </div>
+            <h3>Transcribe</h3>
+            <p>On device, Whisper transcribes each phrase after a pause. With Fish Audio, partial drafts arrive while someone is still speaking.</p>
+          </div>
         </li>
-        <li class="pipeline-step">
-          <div class="step-top">
-            <svg class="icon step-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-languages"/></svg>
-            <span class="step-num mono">03</span>
+
+        <li class="step-card">
+          <div class="specimen specimen-center" aria-hidden="true">
+            <p class="sample-src">夜空を見上げて。</p>
+            <svg class="icon sample-arrow" viewBox="0 0 24 24"><use href="#i-arrow-down"/></svg>
+            <p class="sample-dst">Look at the night sky.</p>
+            <div class="chip-row">
+              <span class="chip mono">Google</span>
+              <span class="chip mono">Argos</span>
+              <span class="chip mono">Off</span>
+            </div>
           </div>
-          <h3>Translate</h3>
-          <p>Keep the transcript untranslated, send text to Google Translate for automatic English, or run Japanese to English offline with Argos.</p>
+          <div class="step-body">
+            <div class="step-top">
+              <span class="step-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-languages"/></svg></span>
+              <span class="step-num mono">03</span>
+            </div>
+            <h3>Translate</h3>
+            <p>Keep the transcript untranslated, send text to Google Translate for automatic English, or run Japanese to English offline with Argos.</p>
+          </div>
         </li>
-        <li class="pipeline-step">
-          <div class="step-top">
-            <svg class="icon step-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-captions"/></svg>
-            <span class="step-num mono">04</span>
+
+        <li class="step-card">
+          <div class="specimen specimen-center" aria-hidden="true">
+            <div class="mini-caption-strip">Look at the night sky.</div>
+            <p class="specimen-foot mono"><svg class="icon" viewBox="0 0 24 24"><use href="#i-terminal"/></svg> --no-overlay</p>
           </div>
-          <h3>Display</h3>
-          <p>A click-through Wayland overlay keeps one caption line on screen. Add <code>--no-overlay</code> to print full captions to the terminal instead.</p>
+          <div class="step-body">
+            <div class="step-top">
+              <span class="step-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-captions"/></svg></span>
+              <span class="step-num mono">04</span>
+            </div>
+            <h3>Display</h3>
+            <p>A click-through Wayland overlay keeps one caption line on screen. Add <code>--no-overlay</code> to print full captions to the terminal instead.</p>
+          </div>
         </li>
       </ol>
     </div>
   </section>
 
   <section class="section" id="preview" aria-labelledby="preview-title">
-    <div class="container split">
-      <div class="split-copy">
+    <div class="container">
+      <header class="section-head">
         <p class="kicker">Preview</p>
         <h2 id="preview-title">One caption line, never wrapped</h2>
-        <p class="section-lede">The overlay sits near the bottom of the screen and lets clicks pass through to the window underneath. As a sentence grows, older words are elided at the left edge so the newest words stay readable.</p>
-        <p>On compositors with background blur such as Hyprland, only the strip region is blurred. Use the size control to see how the line behaves between 10 and 64 px.</p>
+        <p class="section-lede">The overlay sits near the bottom of the screen and lets clicks pass through. On compositors with background blur such as Hyprland, only the strip region is blurred. As a sentence grows, older words elide at the left edge so the newest words stay readable.</p>
+      </header>
 
-        <div class="code-card">
-          <div class="code-head">
-            <span class="code-title">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-terminal"/></svg>
-              Terminal
-            </span>
-            <button class="copy-btn" type="button" data-copy-target="terminal-cmd">
-              <svg class="icon icon-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>
-              <svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>
-              <span class="copy-label" aria-live="polite">Copy</span>
-            </button>
+      <div class="preview-layout">
+        <div class="frame preview-frame">
+          <div class="frame-inner preview-inner">
+            <div class="preview-stage">
+              <img class="preview-image" src="assets/sky.jpg" width="1200" height="420" alt="" loading="lazy">
+              <div class="caption-strip demo-strip">
+                <span class="caption-text" id="demo-caption" data-full="The moon rises over the ridge, and far below it the whole valley goes quiet.">The moon rises over the ridge, and far below it the whole valley goes quiet.</span>
+              </div>
+            </div>
+            <div class="preview-controls">
+              <div class="control-head">
+                <label for="size-range">Subtitle size</label>
+                <output id="size-value" for="size-range">24 px</output>
+              </div>
+              <div class="range-row">
+                <span class="range-edge mono" aria-hidden="true">10</span>
+                <input id="size-range" type="range" min="10" max="64" step="2" value="24">
+                <span class="range-edge mono" aria-hidden="true">64</span>
+              </div>
+              <p class="preview-note">Sample caption. Older words elide at the left; the newest words stay at the right.</p>
+            </div>
           </div>
-          <pre class="code-body"><span class="prompt">$</span> <span id="terminal-cmd">./run.sh --no-overlay --stt fish \
+        </div>
+
+        <div class="frame terminal-frame">
+          <div class="frame-inner terminal-inner">
+            <div class="code-head">
+              <span class="code-title">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-terminal"/></svg>
+                Terminal
+              </span>
+              <button class="copy-btn" type="button" data-copy-target="terminal-cmd">
+                <svg class="icon icon-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>
+                <svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>
+                <span class="copy-label" aria-live="polite">Copy</span>
+              </button>
+            </div>
+            <pre class="code-body"><span class="prompt">$</span> <span id="terminal-cmd">./run.sh --no-overlay --stt fish \
   --translator google --show-source</span>
 <span class="output">夜空を見上げて。
 Look at the night sky.</span></pre>
-        </div>
-        <p class="under-note">Terminal output keeps the complete text. <code>--show-source</code> prints the original above the translation.</p>
-      </div>
-
-      <div class="split-visual">
-        <div class="preview-card">
-          <div class="preview-stage">
-            <img class="preview-image" src="assets/sky.jpg" width="1200" height="420" alt="">
-            <div class="caption-strip demo-strip">
-              <span class="caption-text" id="demo-caption" data-full="The moon rises over the ridge, and far below it the whole valley goes quiet.">The moon rises over the ridge, and far below it the whole valley goes quiet.</span>
-            </div>
+            <ul class="flag-list">
+              <li><code>--no-overlay</code><span>Print captions to the terminal</span></li>
+              <li><code>--show-source</code><span>Original line above the translation</span></li>
+              <li><code>--font-size 24</code><span>Set the caption size in pixels</span></li>
+              <li><code>--clear-after 3</code><span>Hide captions after three seconds</span></li>
+            </ul>
+            <p class="card-note">Terminal output keeps the complete text, with no left-edge elision.</p>
           </div>
-          <div class="preview-controls">
-            <label for="size-range">Subtitle size</label>
-            <input id="size-range" type="range" min="10" max="64" step="2" value="24">
-            <output id="size-value" for="size-range">24 px</output>
-          </div>
-          <p class="preview-note">Sample caption, 10 to 64 px. Older words elide at the left; the newest words stay at the right.</p>
         </div>
       </div>
     </div>
   </section>
 
   <section class="section" id="privacy" aria-labelledby="privacy-title">
-    <div class="container split split-top">
-      <div class="split-copy">
+    <div class="container">
+      <header class="section-head">
         <p class="kicker">Privacy</p>
         <h2 id="privacy-title">You decide what leaves your machine</h2>
         <p class="section-lede">Transcription and translation are separate choices. Pick a path to see where audio and text go, and what the app tells you before you start.</p>
+      </header>
 
-        <form class="path-form" id="path-form">
-          <fieldset class="field">
-            <legend>Transcription</legend>
-            <div class="option-list">
-              <label class="option">
-                <input class="option-input" type="radio" name="stt" value="local" checked>
-                <span class="option-dot" aria-hidden="true"></span>
-                <span class="option-title">On device</span>
-                <span class="option-hint">Whisper</span>
-              </label>
-              <label class="option">
-                <input class="option-input" type="radio" name="stt" value="fish">
-                <span class="option-dot" aria-hidden="true"></span>
-                <span class="option-title">Fish Audio</span>
-                <span class="option-hint">Streaming</span>
-              </label>
-            </div>
-          </fieldset>
+      <div class="privacy-layout">
+        <form class="path-form frame" id="path-form">
+          <div class="frame-inner options-inner">
+            <fieldset class="field">
+              <legend>Transcription</legend>
+              <div class="option-list">
+                <label class="option">
+                  <input class="option-input" type="radio" name="stt" value="local" checked>
+                  <span class="option-dot" aria-hidden="true"></span>
+                  <span class="option-title">On device</span>
+                  <span class="option-hint">Whisper</span>
+                </label>
+                <label class="option">
+                  <input class="option-input" type="radio" name="stt" value="fish">
+                  <span class="option-dot" aria-hidden="true"></span>
+                  <span class="option-title">Fish Audio</span>
+                  <span class="option-hint">Streaming</span>
+                </label>
+              </div>
+            </fieldset>
 
-          <fieldset class="field">
-            <legend>Translation</legend>
-            <div class="option-list">
-              <label class="option">
-                <input class="option-input" type="radio" name="translator" value="none">
-                <span class="option-dot" aria-hidden="true"></span>
-                <span class="option-title">Off</span>
-                <span class="option-hint">Original text</span>
-              </label>
-              <label class="option">
-                <input class="option-input" type="radio" name="translator" value="google" checked>
-                <span class="option-dot" aria-hidden="true"></span>
-                <span class="option-title">Auto → English · Google</span>
-                <span class="option-hint">Text only</span>
-              </label>
-              <label class="option">
-                <input class="option-input" type="radio" name="translator" value="local">
-                <span class="option-dot" aria-hidden="true"></span>
-                <span class="option-title">Japanese → English · Offline</span>
-                <span class="option-hint">Argos</span>
-              </label>
-            </div>
-          </fieldset>
-        </form>
-      </div>
-
-      <div class="split-visual">
-        <div class="path-card">
-          <p class="card-label mono">Data path</p>
-          <dl class="path-list">
-            <div class="path-row">
-              <dt>Audio</dt>
-              <dd>
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use id="audio-icon" href="#i-monitor"/></svg>
-                <span id="audio-dest">Stays on this computer</span>
-              </dd>
-            </div>
-            <div class="path-row">
-              <dt>Text</dt>
-              <dd>
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use id="text-icon" href="#i-globe"/></svg>
-                <span id="text-dest">Sent to Google Translate</span>
-              </dd>
-            </div>
-          </dl>
-
-          <div class="notice-box">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
-            <div>
-              <p class="card-label mono">In the app</p>
-              <p id="app-notice">Audio stays on this device. Google translates the text into English.</p>
-            </div>
+            <fieldset class="field">
+              <legend>Translation</legend>
+              <div class="option-list">
+                <label class="option">
+                  <input class="option-input" type="radio" name="translator" value="none">
+                  <span class="option-dot" aria-hidden="true"></span>
+                  <span class="option-title">Off</span>
+                  <span class="option-hint">Original text</span>
+                </label>
+                <label class="option">
+                  <input class="option-input" type="radio" name="translator" value="google" checked>
+                  <span class="option-dot" aria-hidden="true"></span>
+                  <span class="option-title">Auto → English · Google</span>
+                  <span class="option-hint">Text only</span>
+                </label>
+                <label class="option">
+                  <input class="option-input" type="radio" name="translator" value="local">
+                  <span class="option-dot" aria-hidden="true"></span>
+                  <span class="option-title">Japanese → English · Offline</span>
+                  <span class="option-hint">Argos</span>
+                </label>
+              </div>
+            </fieldset>
           </div>
+        </form>
 
-          <p class="card-foot">No recordings are saved. Google's endpoint is unofficial and can rate-limit requests. The <a href="https://github.com/code-sharad/livesubs#privacy" target="_blank" rel="noreferrer">privacy table in the README <svg class="icon inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a> lists every combination.</p>
-          <p class="sr-only" id="path-status" role="status" aria-live="polite"></p>
+        <div class="frame path-frame">
+          <div class="frame-inner path-inner">
+            <p class="card-label mono">Data path</p>
+            <dl class="path-list">
+              <div class="path-row">
+                <dt>Audio</dt>
+                <dd>
+                  <span class="path-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use id="audio-icon" href="#i-monitor"/></svg></span>
+                  <span id="audio-dest">Stays on this computer</span>
+                </dd>
+              </div>
+              <div class="path-row">
+                <dt>Text</dt>
+                <dd>
+                  <span class="path-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use id="text-icon" href="#i-globe"/></svg></span>
+                  <span id="text-dest">Sent to Google Translate</span>
+                </dd>
+              </div>
+            </dl>
+
+            <div class="notice-box">
+              <span class="notice-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg></span>
+              <div>
+                <p class="card-label mono">In the app</p>
+                <p id="app-notice">Audio stays on this device. Google translates the text into English.</p>
+              </div>
+            </div>
+
+            <p class="card-foot">No recordings are saved. Google's endpoint is unofficial and can rate-limit requests. The <a href="https://github.com/code-sharad/livesubs#privacy" target="_blank" rel="noreferrer">privacy table in the README <svg class="icon inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a> lists every combination.</p>
+            <p class="sr-only" id="path-status" role="status" aria-live="polite"></p>
+          </div>
         </div>
       </div>
     </div>
@@ -288,86 +378,91 @@ Look at the night sky.</span></pre>
 
   <section class="section" id="setup" aria-labelledby="setup-title">
     <div class="container">
-      <div class="section-head">
+      <header class="section-head">
         <p class="kicker">Setup</p>
         <h2 id="setup-title">Run the demo, then pick a path</h2>
         <p class="section-lede">The demo shows sample captions without audio, models, or an API key. It needs Rust and the Linux build dependencies.</p>
-      </div>
+      </header>
 
-      <div class="setup-grid">
-        <div class="setup-notes">
-          <h3>Before you start</h3>
-          <ul class="check-list">
-            <li>
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg>
-              <span>Linux with PipeWire or PulseAudio. The overlay needs a Wayland compositor with layer-shell, such as Hyprland.</span>
-            </li>
-            <li>
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-terminal"/></svg>
-              <span>Stable Rust from <a href="https://rustup.rs/" target="_blank" rel="noreferrer">rustup</a>, a C linker, OpenSSL development files and pkg-config. Google translation also uses curl.</span>
-            </li>
-          </ul>
-          <p class="under-note">On Arch Linux with PipeWire:</p>
-          <div class="inline-code">
-            <code id="arch-cmd">sudo pacman -S --needed base-devel git openssl pkgconf pipewire pipewire-pulse libpulse curl python</code>
-            <button class="icon-btn copy-icon-btn" type="button" data-copy-target="arch-cmd" aria-label="Copy Arch package command">
-              <svg class="icon icon-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>
-              <svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>
-            </button>
+      <div class="setup-layout">
+        <div class="frame notes-frame">
+          <div class="frame-inner notes-inner">
+            <h3>Before you start</h3>
+            <ul class="check-list">
+              <li>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg>
+                <span>Linux with PipeWire or PulseAudio. The overlay needs a Wayland compositor with layer-shell, such as Hyprland.</span>
+              </li>
+              <li>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-terminal"/></svg>
+                <span>Stable Rust from <a href="https://rustup.rs/" target="_blank" rel="noreferrer">rustup</a>, a C linker, OpenSSL development files and pkg-config. Google translation also uses curl.</span>
+              </li>
+            </ul>
+
+            <p class="field-label mono">Arch Linux with PipeWire</p>
+            <div class="inline-code">
+              <code id="arch-cmd">sudo pacman -S --needed base-devel git openssl pkgconf pipewire pipewire-pulse libpulse curl python</code>
+              <button class="icon-btn copy-icon-btn" type="button" data-copy-target="arch-cmd" aria-label="Copy Arch package command">
+                <svg class="icon icon-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>
+                <svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>
+              </button>
+            </div>
+            <p class="under-note">Other distributions and troubleshooting are in the <span class="nowrap"><a href="https://github.com/code-sharad/livesubs#installation" target="_blank" rel="noreferrer">README <svg class="icon inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a>.</span></p>
           </div>
-          <p class="under-note">Other distributions and troubleshooting are in the <a href="https://github.com/code-sharad/livesubs#installation" target="_blank" rel="noreferrer">README <svg class="icon inline-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a>.</p>
         </div>
 
-        <div class="setup-card">
-          <div class="tabs" role="tablist" aria-label="Setup path">
-            <button class="tab" id="tab-demo" type="button" role="tab" aria-selected="true" aria-controls="panel-demo">Demo</button>
-            <button class="tab" id="tab-fish" type="button" role="tab" aria-selected="false" aria-controls="panel-fish" tabindex="-1">Fish Audio</button>
-            <button class="tab" id="tab-local" type="button" role="tab" aria-selected="false" aria-controls="panel-local" tabindex="-1">On device</button>
-          </div>
-
-          <div class="tab-panel" id="panel-demo" role="tabpanel" aria-labelledby="tab-demo">
-            <div class="code-head">
-              <span class="code-title">Clone and preview</span>
-              <button class="copy-btn" type="button" data-copy-target="code-demo">
-                <svg class="icon icon-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>
-                <svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>
-                <span class="copy-label" aria-live="polite">Copy</span>
-              </button>
+        <div class="frame setup-card">
+          <div class="frame-inner setup-inner">
+            <div class="tabs" role="tablist" aria-label="Setup path">
+              <button class="tab" id="tab-demo" type="button" role="tab" aria-selected="true" aria-controls="panel-demo">Demo</button>
+              <button class="tab" id="tab-fish" type="button" role="tab" aria-selected="false" aria-controls="panel-fish" tabindex="-1">Fish Audio</button>
+              <button class="tab" id="tab-local" type="button" role="tab" aria-selected="false" aria-controls="panel-local" tabindex="-1">On device</button>
             </div>
-            <pre class="code-body"><code id="code-demo">git clone https://github.com/code-sharad/livesubs.git
+
+            <div class="tab-panel" id="panel-demo" role="tabpanel" aria-labelledby="tab-demo">
+              <div class="code-head">
+                <span class="code-title">Clone and preview</span>
+                <button class="copy-btn" type="button" data-copy-target="code-demo">
+                  <svg class="icon icon-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>
+                  <svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>
+                  <span class="copy-label" aria-live="polite">Copy</span>
+                </button>
+              </div>
+              <pre class="code-body"><code id="code-demo">git clone https://github.com/code-sharad/livesubs.git
 cd livesubs
 ./run.sh --demo</code></pre>
-            <p class="tab-note">Click <strong>Test overlay</strong> to check the caption strip without playing audio. No API key, model, or Python environment is needed for the demo.</p>
-          </div>
-
-          <div class="tab-panel" id="panel-fish" role="tabpanel" aria-labelledby="tab-fish" hidden>
-            <div class="code-head">
-              <span class="code-title">From the repository root</span>
-              <button class="copy-btn" type="button" data-copy-target="code-fish">
-                <svg class="icon icon-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>
-                <svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>
-                <span class="copy-label" aria-live="polite">Copy</span>
-              </button>
+              <p class="tab-note">Click <strong>Test overlay</strong> to check the caption strip without playing audio. No API key, model, or Python environment is needed for the demo.</p>
             </div>
-            <pre class="code-body"><code id="code-fish">printf 'FISH_API_KEY=your-key-here\n' &gt; ~/.config/livesubs.env
+
+            <div class="tab-panel" id="panel-fish" role="tabpanel" aria-labelledby="tab-fish" hidden>
+              <div class="code-head">
+                <span class="code-title">From the repository root</span>
+                <button class="copy-btn" type="button" data-copy-target="code-fish">
+                  <svg class="icon icon-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>
+                  <svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>
+                  <span class="copy-label" aria-live="polite">Copy</span>
+                </button>
+              </div>
+              <pre class="code-body"><code id="code-fish">printf 'FISH_API_KEY=your-key-here\n' &gt; ~/.config/livesubs.env
 chmod 600 ~/.config/livesubs.env
 ./run.sh</code></pre>
-            <p class="tab-note">The desktop starts with Fish Audio and Auto → English · Google. Use a key with the <code>stt:write</code> scope; usage may be billed. Audio streams to Fish Audio and transcript text goes to Google.</p>
-          </div>
-
-          <div class="tab-panel" id="panel-local" role="tabpanel" aria-labelledby="tab-local" hidden>
-            <div class="code-head">
-              <span class="code-title">From the repository root</span>
-              <button class="copy-btn" type="button" data-copy-target="code-local">
-                <svg class="icon icon-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>
-                <svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>
-                <span class="copy-label" aria-live="polite">Copy</span>
-              </button>
+              <p class="tab-note">The desktop starts with Fish Audio and Auto → English · Google. Use a key with the <code>stt:write</code> scope; usage may be billed. Audio streams to Fish Audio and transcript text goes to Google.</p>
             </div>
-            <pre class="code-body"><code id="code-local">python -m venv .venv
+
+            <div class="tab-panel" id="panel-local" role="tabpanel" aria-labelledby="tab-local" hidden>
+              <div class="code-head">
+                <span class="code-title">From the repository root</span>
+                <button class="copy-btn" type="button" data-copy-target="code-local">
+                  <svg class="icon icon-copy" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>
+                  <svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>
+                  <span class="copy-label" aria-live="polite">Copy</span>
+                </button>
+              </div>
+              <pre class="code-body"><code id="code-local">python -m venv .venv
 .venv/bin/python -m pip install -r requirements-local.txt
 ./run.sh --stt local --translator none</code></pre>
-            <p class="tab-note">Python 3.10+ is required for the local worker. The first session downloads Whisper small; captions arrive after each phrase and can lag on a CPU. For offline Japanese → English, run <code>.venv/bin/python scripts/install_argos_ja_en.py</code> once and choose the Offline translation option.</p>
+              <p class="tab-note">Python 3.10+ is required for the local worker. The first session downloads Whisper small; captions arrive after each phrase and can lag on a CPU. For offline Japanese → English, run <code>.venv/bin/python scripts/install_argos_ja_en.py</code> once and choose the Offline translation option.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -379,28 +474,118 @@ chmod 600 ~/.config/livesubs.env
     </div>
   </section>
 
+  <section class="section section-faq" id="faq" aria-labelledby="faq-title">
+    <div class="container faq-layout">
+      <div class="faq-intro">
+        <p class="kicker">FAQ</p>
+        <h2 id="faq-title">Questions before you install</h2>
+        <p class="section-lede">Short answers about privacy, requirements and what is still to come.</p>
+        <a class="text-link" href="https://github.com/code-sharad/livesubs#readme" target="_blank" rel="noreferrer">
+          Read the README
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-up-right"/></svg>
+        </a>
+      </div>
+
+      <div class="frame faq-frame">
+        <div class="frame-inner faq-inner">
+          <details class="faq-item" open>
+            <summary>Is LiveSubs free?<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>Yes. The app is MIT licensed, including the desktop controls and overlay. Fish Audio may bill for usage on your own key, and local models download separately under their own licenses.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Does it listen to my microphone?<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>No. LiveSubs captures system output from PipeWire or PulseAudio — whatever is playing on your computer, including notifications — and never opens the microphone. It does not save recordings.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Can everything stay on my computer?<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>Yes. Choose <strong>On device</strong> for transcription and <strong>Off</strong> (or <strong>Japanese → English · Offline</strong> after installing the Argos model) for translation. No API key is needed, though local captions arrive after each phrase and can lag on a CPU.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Do I need an API key?<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>Not for the demo or the on-device setup. Fish Audio needs a key with the <code>stt:write</code> scope, and the automatic English path sends transcript text to Google's unofficial Translate endpoint, which can rate-limit requests.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Which systems does it work on today?<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>Linux with PipeWire or PulseAudio. The overlay needs a Wayland compositor with layer-shell, such as Hyprland. GNOME Wayland users can use terminal output with <code>--no-overlay</code>. Windows and macOS system capture are still to come.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>What happens if translation fails?<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>LiveSubs shows the original text and waits a minute before retrying. English captions usually pass through unchanged when Fish Audio detects the language.</p></div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing" aria-labelledby="closing-title">
+    <div class="container">
+      <div class="frame closing-frame">
+        <div class="frame-inner closing-inner">
+          <p class="kicker">Try the demo</p>
+          <h2 id="closing-title">See the overlay before you touch a model.</h2>
+          <p class="closing-lede">Click <strong>Test overlay</strong> in the app to check the caption strip. No audio, model download, or API key is involved.</p>
+          <div class="actions actions-center">
+            <a class="btn btn-primary btn-large" href="#setup">
+              Set up LiveSubs
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            </a>
+            <a class="btn btn-secondary btn-large" href="https://github.com/code-sharad/livesubs" target="_blank" rel="noreferrer">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-github"/></svg>
+              <span>View on GitHub</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <footer class="site-footer">
-  <div class="container footer-main">
-    <div class="footer-brand">
-      <a class="brand" href="#top" aria-label="LiveSubs home">
-        <img src="assets/livesubs.svg" width="28" height="28" alt="">
-        <span>LiveSubs</span>
-      </a>
-      <p>Live subtitles for system audio. MIT licensed © 2026 Sharad Bhadait.</p>
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="#top" aria-label="LiveSubs home">
+          <img src="assets/livesubs.svg" width="28" height="28" alt="">
+          <span>LiveSubs</span>
+        </a>
+        <p>Live subtitles for system audio on Linux. MIT licensed © 2026 Sharad Bhadait.</p>
+      </div>
+
+      <nav class="footer-col" aria-label="Page">
+        <p class="footer-heading mono">Page</p>
+        <a href="#how-it-works">How it works</a>
+        <a href="#preview">Preview</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#setup">Setup</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <nav class="footer-col" aria-label="Setup guides">
+        <p class="footer-heading mono">Setup</p>
+        <a href="https://github.com/code-sharad/livesubs#installation" target="_blank" rel="noreferrer">Installation</a>
+        <a href="https://github.com/code-sharad/livesubs#fish-audio" target="_blank" rel="noreferrer">Fish Audio</a>
+        <a href="https://github.com/code-sharad/livesubs#local-models" target="_blank" rel="noreferrer">Local models</a>
+        <a href="https://github.com/code-sharad/livesubs#command-line" target="_blank" rel="noreferrer">Command line</a>
+        <a href="https://github.com/code-sharad/livesubs#privacy" target="_blank" rel="noreferrer">Privacy table</a>
+      </nav>
+
+      <nav class="footer-col" aria-label="Project">
+        <p class="footer-heading mono">Project</p>
+        <a href="https://github.com/code-sharad/livesubs" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://github.com/code-sharad/livesubs#readme" target="_blank" rel="noreferrer">README</a>
+        <a href="https://github.com/code-sharad/livesubs/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">Contributing</a>
+        <a href="https://github.com/code-sharad/livesubs/blob/main/SECURITY.md" target="_blank" rel="noreferrer">Security</a>
+        <a href="https://github.com/code-sharad/livesubs/blob/main/LICENSE" target="_blank" rel="noreferrer">License</a>
+      </nav>
     </div>
-    <nav class="footer-links" aria-label="Project">
-      <a href="https://github.com/code-sharad/livesubs" target="_blank" rel="noreferrer">GitHub</a>
-      <a href="https://github.com/code-sharad/livesubs#readme" target="_blank" rel="noreferrer">README</a>
-      <a href="https://github.com/code-sharad/livesubs/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">Contributing</a>
-      <a href="https://github.com/code-sharad/livesubs/blob/main/SECURITY.md" target="_blank" rel="noreferrer">Security</a>
-      <a href="https://github.com/code-sharad/livesubs/blob/main/LICENSE" target="_blank" rel="noreferrer">License</a>
-    </nav>
-  </div>
-  <div class="container footer-base">
-    <p>Model weights and third-party services have their own licenses and terms.</p>
-    <p class="mono">Rust + Rune · Linux · Terminal</p>
+
+    <div class="footer-word" aria-hidden="true">LiveSubs</div>
+
+    <div class="footer-base">
+      <p>Model weights and third-party services have their own licenses and terms.</p>
+      <p class="mono">Rust + Rune · Linux · Terminal</p>
+    </div>
   </div>
 </footer>
 
